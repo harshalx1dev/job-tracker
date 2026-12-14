@@ -11,6 +11,21 @@ const GAP = 16; // px between page cards (screen px, after scaling)
 
 type Unit = { top: number; bottom: number; keep: boolean };
 
+/** The blocks a page break may fall between, relative to the top of `root`. */
+function readUnits(root: HTMLElement): Unit[] {
+  const base = root.getBoundingClientRect().top;
+  return Array.from(root.querySelectorAll<HTMLElement>("[data-unit]")).map(
+    (el) => {
+      const r = el.getBoundingClientRect();
+      return {
+        top: r.top - base,
+        bottom: r.bottom - base,
+        keep: el.dataset.keep === "next",
+      };
+    },
+  );
+}
+
 /** Greedy page breaks: returns the content offset (px) where each page starts. */
 function computeBreaks(units: Unit[], contentH: number): number[] {
   const sorted = [...units].sort((a, b) => a.top - b.top);
@@ -39,18 +54,21 @@ function computeBreaks(units: Unit[], contentH: number): number[] {
   return starts;
 }
 
-/** The text size and line height that make the resume fit one page, or null if none does. */
-export type FitFn = () => { fontSize: number; lineHeight: number } | null;
+/** The text size and line height that make the resume fit `pages` pages, or null if none does. */
+export type FitFn = (
+  pages: number,
+) => { fontSize: number; lineHeight: number } | null;
 
 const MIN_FONT = 8.5; // pt, the Design tab's smallest size
 const MIN_LINE = 1.2;
 
 /**
- * Tries smaller text, then tighter lines, until the whole document is no taller
- * than one page's content area. Measured on the hidden copy: its size and line
- * height are CSS variables, so each try is one style change and one layout read.
+ * Tries smaller text, then tighter lines, until the document fits in `pages`
+ * pages. Measured on the hidden copy: its size and line height are CSS
+ * variables, so each try is one style change and one layout read.
  */
-function fitOnePage(
+function fitPages(
+  pages: number,
   doc: HTMLElement,
   contentH: number,
   fontSize: number,
@@ -63,7 +81,9 @@ function fitOnePage(
   const fits = (size: number, line: number) => {
     doc.style.setProperty("--rz-size", `${size}pt`);
     doc.style.setProperty("--rz-lh", String(line));
-    return doc.getBoundingClientRect().height <= contentH + 0.5;
+    return pages === 1
+      ? doc.getBoundingClientRect().height <= contentH + 0.5
+      : computeBreaks(readUnits(doc), contentH).length <= pages;
   };
   const lowest = Math.min(
     Math.round(lineHeight * 100),
@@ -95,7 +115,7 @@ export function ScaledPage({
   design: ResumeDesign;
   className?: string;
   shadow?: boolean;
-  /** Hands the parent a function that finds the text size that fits one page. */
+  /** Hands the parent a function that finds the text size that fits N pages. */
   onFitReady?: (fit: FitFn) => void;
 }) {
   const design = normalizeDesign(rawDesign);
@@ -122,18 +142,7 @@ export function ScaledPage({
   const recompute = useCallback(() => {
     const root = measure.current;
     if (!root) return;
-    const base = root.getBoundingClientRect().top;
-    const units: Unit[] = Array.from(
-      root.querySelectorAll<HTMLElement>("[data-unit]"),
-    ).map((el) => {
-      const r = el.getBoundingClientRect();
-      return {
-        top: r.top - base,
-        bottom: r.bottom - base,
-        keep: el.dataset.keep === "next",
-      };
-    });
-    const next = computeBreaks(units, contentH);
+    const next = computeBreaks(readUnits(root), contentH);
     setStarts((prev) =>
       prev.length === next.length && prev.every((v, i) => v === next[i])
         ? prev
@@ -157,9 +166,11 @@ export function ScaledPage({
 
   const { fontSize, lineHeight } = design;
   useEffect(() => {
-    onFitReady?.(() => {
+    onFitReady?.((pages) => {
       const doc = measure.current?.querySelector<HTMLElement>(".rz-page");
-      return doc ? fitOnePage(doc, contentH, fontSize, lineHeight) : null;
+      return doc
+        ? fitPages(pages, doc, contentH, fontSize, lineHeight)
+        : null;
     });
   }, [onFitReady, contentH, fontSize, lineHeight]);
 

@@ -176,22 +176,23 @@ export function ResumeBuilder({
   const setD = (patch: Partial<ResumeDesign>) =>
     setDesign((d) => ({ ...d, ...patch }));
 
-  // The preview measures the document; this asks it for a size that fits one page.
+  // The preview measures the document; this asks it for a size that fits N pages.
   const fitRef = useRef<FitFn | null>(null);
   const onFitReady = useCallback((fn: FitFn) => {
     fitRef.current = fn;
   }, []);
-  function fitToOnePage() {
-    const r = fitRef.current?.();
+  function fitToPages(pages: 1 | 2) {
+    const r = fitRef.current?.(pages);
+    const label = pages === 1 ? "one page" : "two pages";
     if (!r) {
       toast.error(
-        "Even the smallest text doesn't fit one page. Trim some content or lower the margin.",
+        `Even the smallest text doesn't fit ${label}. Trim some content or lower the margin.`,
       );
     } else if (
       r.fontSize === design.fontSize &&
       r.lineHeight === design.lineHeight
     ) {
-      toast.success("Already fits on one page.");
+      toast.success(`Already fits on ${label}.`);
     } else {
       setD(r);
       toast.success(
@@ -398,7 +399,7 @@ export function ResumeBuilder({
                 setD={setD}
                 moveSection={moveSection}
                 toggleHidden={toggleHidden}
-                onFit={fitToOnePage}
+                onFit={fitToPages}
               />
             )}
           </div>
@@ -428,7 +429,7 @@ function DesignPanel({
   setD: (patch: Partial<ResumeDesign>) => void;
   moveSection: (i: number, dir: -1 | 1) => void;
   toggleHidden: (key: ResumeDesign["order"][number]) => void;
-  onFit: () => void;
+  onFit: (pages: 1 | 2) => void;
 }) {
   const fontItems = RESUME_FONTS.map((f) => ({ value: f.id, label: f.label }));
   const toggleTarget = (id: ResumeDesign["accentOn"][number]) =>
@@ -534,15 +535,19 @@ function DesignPanel({
             step={0.05}
             onChange={(lineHeight) => setD({ lineHeight })}
           />
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            className="w-full"
-            onClick={onFit}
-          >
-            <Minimize2 /> Fit to one page
-          </Button>
+          <div className="grid grid-cols-2 gap-2">
+            {([1, 2] as const).map((pages) => (
+              <Button
+                key={pages}
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => onFit(pages)}
+              >
+                <Minimize2 /> Fit to {pages === 1 ? "one page" : "two pages"}
+              </Button>
+            ))}
+          </div>
         </div>
       </Group>
 
