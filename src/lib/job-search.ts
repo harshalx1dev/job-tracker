@@ -62,6 +62,8 @@ export type Listing = {
   applicants: string | null;
   recruiterPost: boolean;
   description: string;
+  /** True when the posting was longer: experience and pay usually come last. */
+  descriptionCut: boolean;
 };
 
 /* ─────────────────────────── what to ask for ─────────────────────────── */
@@ -183,8 +185,14 @@ export function toIso(v: unknown): string | null {
   return Number.isNaN(t) ? null : new Date(t).toISOString();
 }
 
-const clip = (s: string) =>
-  s.replace(/\s+/g, " ").trim().slice(0, DESCRIPTION_CHARS);
+// Naukri already cuts at the source, so reaching the limit counts as cut.
+const clip = (s: string) => {
+  const text = s.replace(/\s+/g, " ").trim();
+  return {
+    description: text.slice(0, DESCRIPTION_CHARS),
+    descriptionCut: text.length >= DESCRIPTION_CHARS,
+  };
+};
 
 export function normalizeNaukri(r: Raw): Listing | null {
   const title = str(r.title);
@@ -206,7 +214,7 @@ export function normalizeNaukri(r: Raw): Listing | null {
     postedAt: toIso(r.createdDate),
     applicants: null,
     recruiterPost: r.consultant === true,
-    description: clip(str(r.description)),
+    ...clip(str(r.description)),
   };
 }
 
@@ -228,7 +236,7 @@ export function normalizeLinkedin(r: Raw): Listing | null {
     postedAt: toIso(r.postedDate),
     applicants: str(r.applicationsCount) || null,
     recruiterPost: false,
-    description: clip(str(r.description)),
+    ...clip(str(r.description)),
   };
 }
 

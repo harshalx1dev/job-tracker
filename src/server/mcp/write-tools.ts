@@ -99,7 +99,9 @@ export function registerWriteTools(server: McpServer, auth: McpAuth) {
           .string()
           .max(20_000)
           .optional()
-          .describe("The job posting text"),
+          .describe(
+            "The whole posting as written, not a summary or a cut-off search snippet",
+          ),
         location: z.string().max(120).optional(),
         workMode: z.enum(["remote", "hybrid", "onsite"]).optional(),
         salaryMin: z.number().int().nonnegative().optional(),

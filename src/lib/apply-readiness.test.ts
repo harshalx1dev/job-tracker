@@ -4,6 +4,7 @@ import { applyReadiness, type ReadinessInput } from "./apply-readiness";
 const ready = (over: Partial<ReadinessInput> = {}): ReadinessInput => ({
   applyWithAi: true,
   stageName: "Ready to apply",
+  jobUrl: "https://example.com/job",
   applications: [
     {
       outcome: "prepared",
@@ -20,6 +21,10 @@ describe("applyReadiness", () => {
       eligible: true,
       reasons: [],
     });
+  });
+
+  it("needs a link to open", () => {
+    expect(applyReadiness(ready({ jobUrl: null })).eligible).toBe(false);
   });
 
   it("needs the tick", () => {

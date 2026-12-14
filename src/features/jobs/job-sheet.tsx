@@ -223,6 +223,7 @@ export function JobSheet({
                         key={job.id}
                         jobId={job.id}
                         stageName={statusName(job.statusId)}
+                        jobUrl={job.url}
                         applyWithAi={job.applyWithAi}
                         initial={fresh.applications}
                       />

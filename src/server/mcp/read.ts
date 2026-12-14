@@ -225,6 +225,7 @@ export async function readJobsToApply(userId: string) {
     const r = applyReadiness({
       applyWithAi: true,
       stageName: j.stage,
+      jobUrl: j.url,
       applications: apps,
     });
     if (!r.eligible) {

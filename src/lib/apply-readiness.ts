@@ -11,11 +11,14 @@ type Field = { field: string; value: string; missing?: boolean };
 export type ReadinessInput = {
   applyWithAi: boolean;
   stageName: string;
+  /** The posting link saved on the job; prepared answers may carry their own. */
+  jobUrl: string | null;
   /** The user's saved answers for this job, newest first. */
   applications: {
     outcome: string;
     submitted: Field[];
     createdAt: Date | string;
+    url?: string | null;
   }[];
 };
 
@@ -58,6 +61,8 @@ export function applyReadiness(input: ReadinessInput): Readiness {
         `Some fields still need an answer: ${missingFields.join(", ")}.`,
       );
   }
+  if (!(prepared?.url ?? input.jobUrl))
+    reasons.push("There is no posting link to open. Add it to the job.");
   return {
     eligible: reasons.length === 0,
     reasons,

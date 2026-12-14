@@ -19,11 +19,13 @@ type Fields = JobApplication["submitted"];
 export function ApplyPanel({
   jobId,
   stageName,
+  jobUrl,
   applyWithAi,
   initial,
 }: {
   jobId: string;
   stageName: string;
+  jobUrl: string | null;
   applyWithAi: boolean;
   initial: JobApplication[];
 }) {
@@ -38,6 +40,7 @@ export function ApplyPanel({
   const readiness = applyReadiness({
     applyWithAi: on,
     stageName,
+    jobUrl,
     applications: list,
   });
   const checks = [
@@ -49,6 +52,10 @@ export function ApplyPanel({
     {
       ok: readiness.missingFields.length === 0,
       text: "Every prepared answer is filled in",
+    },
+    {
+      ok: !readiness.reasons.some((r) => r.startsWith("There is no posting")),
+      text: "Has a posting link to open",
     },
   ];
 

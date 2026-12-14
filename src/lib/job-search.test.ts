@@ -44,6 +44,7 @@ const listing = (over: Partial<Listing>): Listing => ({
   applicants: null,
   recruiterPost: false,
   description: "Build AEM components.",
+  descriptionCut: false,
   ...over,
 });
 
@@ -92,6 +93,13 @@ describe("reading results", () => {
   });
   it("drops items without a title or link", () => {
     expect(normalizeLinkedin({ title: "x" })).toBeNull();
+  });
+
+  it("says when the posting was cut, so it gets read in full", () => {
+    const read = (description: string) =>
+      normalizeLinkedin({ title: "Dev", url: "https://x.test", description });
+    expect(read("short")?.descriptionCut).toBe(false);
+    expect(read("word ".repeat(1000))?.descriptionCut).toBe(true);
   });
 });
 
